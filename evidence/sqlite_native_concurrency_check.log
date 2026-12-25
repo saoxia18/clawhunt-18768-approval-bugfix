@@ -1,0 +1,7 @@
+COMMAND: python3 native sqlite3 cross-check (patch applied BEFORE npm run build)
+[STARTER_UNMODIFIED] python_sqlite3_lib_version=3.54.0
+  HTTP responses (code, status_or_current_version): [(200, 'approved'), (200, 'rejected')] -> HTTP code set = [200]
+  Native sqlite3 on-disk file row (id, status, version): (1, 'rejected', 3)
+[REFERENCE_SOLUTION_PATCHED] python_sqlite3_lib_version=3.54.0
+  HTTP responses (code, status_or_current_version): [(409, 2), (200, 'rejected')] -> HTTP code set = [200, 409]
+  Native sqlite3 on-disk file row (id, status, version): (1, 'rejected', 2)
