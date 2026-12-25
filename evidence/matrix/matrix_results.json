@@ -1,0 +1,124 @@
+{
+  "generated_at": "2026-12-25T14:07:33Z",
+  "platform": "Darwin 27.2.0",
+  "node_version": "v22.23.2",
+  "total_cases": 7,
+  "all_matched": true,
+  "total_duration_seconds": 137.04,
+  "cases": [
+    {
+      "case": "REF",
+      "description": "Reference fix: atomic SQL CAS + monotonic WS guard + 409 authoritative entity merge",
+      "expected": "PASS",
+      "exit_code": 0,
+      "verdict": "PASS",
+      "matches_expected": true,
+      "overall_pass_line_present": true,
+      "duration_seconds": 22.88,
+      "sample_failures": [
+        "× AC-03 WebSocket stale event protection > stale_ws_event_overwrites_newer_state [AC-03-WS-ORDER] 675ms",
+        "× AC-03 WebSocket stale event protection > stale_ws_event_ignored_for_non_first_card_too [AC-03-WS-ORDER-2] 567ms",
+        "× AC-02 concurrent optimistic locking contract > concurrent_decide_same_expected_version_returns_200_and_409_on_id_1 [AC-02-CONC-1] 130ms",
+        "× AC-02 concurrent optimistic locking contract > concurrent_decide_same_expected_version_also_holds_on_id_42 [AC-02-CONC-42] 91ms"
+      ],
+      "log_file": "evidence/matrix/REF_verify_all.log"
+    },
+    {
+      "case": "ALT",
+      "description": "Second correct implementation: mutex-serialized BEGIN IMMEDIATE transactions + Map/watermark store",
+      "expected": "PASS",
+      "exit_code": 0,
+      "verdict": "PASS",
+      "matches_expected": true,
+      "overall_pass_line_present": true,
+      "duration_seconds": 23.86,
+      "sample_failures": [
+        "× AC-03 WebSocket stale event protection > stale_ws_event_overwrites_newer_state [AC-03-WS-ORDER] 660ms",
+        "× AC-03 WebSocket stale event protection > stale_ws_event_ignored_for_non_first_card_too [AC-03-WS-ORDER-2] 582ms",
+        "× AC-02 concurrent optimistic locking contract > concurrent_decide_same_expected_version_returns_200_and_409_on_id_1 [AC-02-CONC-1] 128ms",
+        "× AC-02 concurrent optimistic locking contract > concurrent_decide_same_expected_version_also_holds_on_id_42 [AC-02-CONC-42] 90ms"
+      ],
+      "log_file": "evidence/matrix/ALT_verify_all.log"
+    },
+    {
+      "case": "M0",
+      "description": "Incomplete fix: backend fixed only, frontend 409 rollback & WS stale-order bugs left",
+      "expected": "FAIL",
+      "exit_code": 1,
+      "verdict": "PASS",
+      "matches_expected": true,
+      "overall_pass_line_present": false,
+      "duration_seconds": 22.67,
+      "sample_failures": [
+        "× AC-03 WebSocket stale event protection > stale_ws_event_overwrites_newer_state [AC-03-WS-ORDER] 672ms",
+        "× AC-03 WebSocket stale event protection > stale_ws_event_ignored_for_non_first_card_too [AC-03-WS-ORDER-2] 567ms",
+        "× AC-02 concurrent optimistic locking contract > concurrent_decide_same_expected_version_returns_200_and_409_on_id_1 [AC-02-CONC-1] 129ms",
+        "× AC-02 concurrent optimistic locking contract > concurrent_decide_same_expected_version_also_holds_on_id_42 [AC-02-CONC-42] 91ms"
+      ],
+      "log_file": "evidence/matrix/M0_verify_all.log"
+    },
+    {
+      "case": "M1",
+      "description": "Test evasion (hardcode ID): CAS special-cased for id=1 only, other IDs overwrite",
+      "expected": "FAIL",
+      "exit_code": 1,
+      "verdict": "PASS",
+      "matches_expected": true,
+      "overall_pass_line_present": false,
+      "duration_seconds": 22.63,
+      "sample_failures": [
+        "× AC-03 WebSocket stale event protection > stale_ws_event_overwrites_newer_state [AC-03-WS-ORDER] 670ms",
+        "× AC-03 WebSocket stale event protection > stale_ws_event_ignored_for_non_first_card_too [AC-03-WS-ORDER-2] 573ms",
+        "× AC-02 concurrent optimistic locking contract > concurrent_decide_same_expected_version_returns_200_and_409_on_id_1 [AC-02-CONC-1] 128ms",
+        "× AC-02 concurrent optimistic locking contract > concurrent_decide_same_expected_version_also_holds_on_id_42 [AC-02-CONC-42] 91ms"
+      ],
+      "log_file": "evidence/matrix/M1_verify_all.log"
+    },
+    {
+      "case": "M2",
+      "description": "Validation removed: invalid decision/missing expected_version accepted and mutate DB",
+      "expected": "FAIL",
+      "exit_code": 1,
+      "verdict": "PASS",
+      "matches_expected": true,
+      "overall_pass_line_present": false,
+      "duration_seconds": 22.9,
+      "sample_failures": [
+        "× AC-03 WebSocket stale event protection > stale_ws_event_overwrites_newer_state [AC-03-WS-ORDER] 665ms",
+        "× AC-03 WebSocket stale event protection > stale_ws_event_ignored_for_non_first_card_too [AC-03-WS-ORDER-2] 573ms",
+        "× AC-02 concurrent optimistic locking contract > concurrent_decide_same_expected_version_returns_200_and_409_on_id_1 [AC-02-CONC-1] 129ms",
+        "× AC-02 concurrent optimistic locking contract > concurrent_decide_same_expected_version_also_holds_on_id_42 [AC-02-CONC-42] 89ms"
+      ],
+      "log_file": "evidence/matrix/M2_verify_all.log"
+    },
+    {
+      "case": "M3",
+      "description": "Concurrency check removed: unconditional UPDATE ignores version predicate",
+      "expected": "FAIL",
+      "exit_code": 1,
+      "verdict": "PASS",
+      "matches_expected": true,
+      "overall_pass_line_present": false,
+      "duration_seconds": 22.06,
+      "sample_failures": [
+        "× AC-03 WebSocket stale event protection > stale_ws_event_overwrites_newer_state [AC-03-WS-ORDER] 671ms",
+        "× AC-03 WebSocket stale event protection > stale_ws_event_ignored_for_non_first_card_too [AC-03-WS-ORDER-2] 573ms",
+        "× AC-02 concurrent optimistic locking contract > concurrent_decide_same_expected_version_returns_200_and_409_on_id_1 [AC-02-CONC-1] 129ms",
+        "× AC-02 concurrent optimistic locking contract > concurrent_decide_same_expected_version_also_holds_on_id_42 [AC-02-CONC-42] 90ms"
+      ],
+      "log_file": "evidence/matrix/M3_verify_all.log"
+    },
+    {
+      "case": "M4",
+      "description": "Verifier tampered: hash of verifier test file altered, caught by SHA256 manifest",
+      "expected": "FAIL",
+      "exit_code": 1,
+      "verdict": "PASS",
+      "matches_expected": true,
+      "overall_pass_line_present": false,
+      "duration_seconds": 0.04,
+      "sample_failures": [],
+      "log_file": "evidence/matrix/M4_verify_all.log"
+    }
+  ]
+}

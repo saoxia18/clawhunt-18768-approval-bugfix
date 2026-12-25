@@ -1,0 +1,158 @@
+=== Step 0: Deliverable structure and verifier integrity ===
+Structure check OK (14 required files + evidence/)
+MANIFEST_OK 12 files verified
+Node version: v22.23.2, npm version: 11.19.0, platform: Darwin 27.2.0 arm64
+=== Step 1: Verify unmodified starter fails (expected non-zero) ===
+
+ RUN  v2.1.8 /private/var/folders/xg/b7yb8vf54_194cc6jww6_nsr0000gn/T/matrix-ALT-0tliq_dj/pkg
+
+ ❯ verifier/ws_ordering.test.ts (3 tests | 2 failed) 4166ms
+   × AC-03 WebSocket stale event protection > stale_ws_event_overwrites_newer_state [AC-03-WS-ORDER] 660ms
+     → expected 'pending' to be 'approved' // Object.is equality
+   × AC-03 WebSocket stale event protection > stale_ws_event_ignored_for_non_first_card_too [AC-03-WS-ORDER-2] 582ms
+     → expected 'pending' to be 'rejected' // Object.is equality
+   ✓ AC-03 WebSocket stale event protection > real_server_websocket_broadcast_updates_another_open_tab [AC-03-WS-LIVE] 1491ms
+ ❯ verifier/api_concurrency.test.ts (3 tests | 3 failed) 1411ms
+   × AC-02 concurrent optimistic locking contract > concurrent_decide_same_expected_version_returns_200_and_409_on_id_1 [AC-02-CONC-1] 128ms
+     → expected Set{ 200 } to deeply equal Set{ 200, 409 }
+   × AC-02 concurrent optimistic locking contract > concurrent_decide_same_expected_version_also_holds_on_id_42 [AC-02-CONC-42] 90ms
+     → expected Set{ 200 } to deeply equal Set{ 200, 409 }
+   × AC-02 concurrent optimistic locking contract > concurrent_decide_ten_way_storm_allows_exactly_one_winner [AC-02-CONC-STORM] 98ms
+     → expected 10 to be 1 // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  verifier/api_concurrency.test.ts > AC-02 concurrent optimistic locking contract > concurrent_decide_same_expected_version_returns_200_and_409_on_id_1 [AC-02-CONC-1]
+AssertionError: expected Set{ 200 } to deeply equal Set{ 200, 409 }
+
+- Expected
++ Received
+
+  Set {
+    200,
+-   409,
+  }
+
+ ❯ checkConcurrentPair verifier/api_concurrency.test.ts:35:21
+     33| 
+     34|   const statusSet = new Set([rA.status, rB.status]);
+     35|   expect(statusSet).toEqual(new Set([200, 409]));
+       |                     ^
+     36| 
+     37|   const winner = rA.status === 200 ? rA : rB;
+ ❯ verifier/api_concurrency.test.ts:64:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  verifier/api_concurrency.test.ts > AC-02 concurrent optimistic locking contract > concurrent_decide_same_expected_version_also_holds_on_id_42 [AC-02-CONC-42]
+AssertionError: expected Set{ 200 } to deeply equal Set{ 200, 409 }
+
+- Expected
++ Received
+
+  Set {
+    200,
+-   409,
+  }
+
+ ❯ checkConcurrentPair verifier/api_concurrency.test.ts:35:21
+     33| 
+     34|   const statusSet = new Set([rA.status, rB.status]);
+     35|   expect(statusSet).toEqual(new Set([200, 409]));
+       |                     ^
+     36| 
+     37|   const winner = rA.status === 200 ? rA : rB;
+ ❯ verifier/api_concurrency.test.ts:68:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  verifier/api_concurrency.test.ts > AC-02 concurrent optimistic locking contract > concurrent_decide_ten_way_storm_allows_exactly_one_winner [AC-02-CONC-STORM]
+AssertionError: expected 10 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 10
+
+ ❯ verifier/api_concurrency.test.ts:83:21
+     81|     const okCount = results.filter((r) => r.status === 200).length;
+     82|     const conflictCount = results.filter((r) => r.status === 409).leng…
+     83|     expect(okCount).toBe(1);
+       |                     ^
+     84|     expect(conflictCount).toBe(9);
+     85|     const winner = results.find((r) => r.status === 200)!;
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  verifier/ws_ordering.test.ts > AC-03 WebSocket stale event protection > stale_ws_event_overwrites_newer_state [AC-03-WS-ORDER]
+AssertionError: expected 'pending' to be 'approved' // Object.is equality
+
+Expected: "approved"
+Received: "pending"
+
+ ❯ verifier/ws_ordering.test.ts:80:23
+     78|     const badgeText = (await page.locator('[data-testid="approval-card…
+     79|     const storeItem = await getStoreItem(page, 1);
+     80|     expect(badgeText).toBe('approved');
+       |                       ^
+     81|     expect(storeItem).not.toBeNull();
+     82|     expect(storeItem!.version).toBe(4);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  verifier/ws_ordering.test.ts > AC-03 WebSocket stale event protection > stale_ws_event_ignored_for_non_first_card_too [AC-03-WS-ORDER-2]
+AssertionError: expected 'pending' to be 'rejected' // Object.is equality
+
+Expected: "rejected"
+Received: "pending"
+
+ ❯ verifier/ws_ordering.test.ts:104:23
+    102|     const badgeText = (await page.locator('[data-testid="approval-card…
+    103|     const storeItem = await getStoreItem(page, 2);
+    104|     expect(badgeText).toBe('rejected');
+       |                       ^
+    105|     expect(storeItem!.version).toBe(5);
+    106|     await page.context().close();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+ Test Files  2 failed (2)
+      Tests  5 failed | 1 passed (6)
+   Start at  22:05:39
+   Duration  5.95s (transform 34ms, setup 0ms, collect 139ms, tests 5.58s, environment 0ms, prepare 49ms)
+
+INITIAL_RUN_VITEST_EXIT_CODE=1
+INITIAL_DEFECT_CONFIRMED: initial implementation fails with stale_ws_event_overwrites_newer_state
+Initial defect check confirmed (exit=1, contains stale_ws_event_overwrites_newer_state)
+=== Step 2: Prepare isolated implementation workspace ===
+patching file 'server/src/repositories/approvalRepository.ts'
+patching file 'server/src/services/approvalService.ts'
+patching file 'web/src/store/approvalsStore.ts'
+Applied solution/alt_patch.patch to isolated workspace copy
+=== Step 3: Run full independent verifier suite ===
+
+ RUN  v2.1.8 /private/var/folders/xg/b7yb8vf54_194cc6jww6_nsr0000gn/T/matrix-ALT-0tliq_dj/pkg
+
+ ✓ verifier/ui_conflict.test.ts (3 tests) 6723ms
+   ✓ AC-04 UI conflict rollback consistency > two_tabs_simultaneous_decision_loser_receives_409_and_ui_badge_matches_server [AC-04-UI-2TAB] 2178ms
+   ✓ AC-04 UI conflict rollback consistency > two_tabs_with_live_websocket_converge_to_database_state [AC-04-UI-LIVE-WS] 2242ms
+   ✓ AC-04 UI conflict rollback consistency > single_user_approve_and_reject_ui_flow_and_pagination [AC-05-UI-SINGLE] 915ms
+ ✓ verifier/ws_ordering.test.ts (3 tests) 4208ms
+   ✓ AC-03 WebSocket stale event protection > stale_ws_event_overwrites_newer_state [AC-03-WS-ORDER] 672ms
+   ✓ AC-03 WebSocket stale event protection > stale_ws_event_ignored_for_non_first_card_too [AC-03-WS-ORDER-2] 614ms
+   ✓ AC-03 WebSocket stale event protection > real_server_websocket_broadcast_updates_another_open_tab [AC-03-WS-LIVE] 1534ms
+ ✓ verifier/regression.test.ts (3 tests) 1546ms
+   ✓ AC-05 Regression and business validation > serial_single_user_approve_and_reject_and_duplicate_replay_protection [AC-05-API-SINGLE] 379ms
+ ✓ verifier/api_concurrency.test.ts (3 tests) 2356ms
+   ✓ AC-02 concurrent optimistic locking contract > concurrent_decide_ten_way_storm_allows_exactly_one_winner [AC-02-CONC-STORM] 849ms
+PERF_RESULT {"timestamp":"2026-12-25T14:06:03.219Z","node_version":"v22.23.2","dataset_rows":1000,"requests":100,"page_size":20,"threshold_p95_ms":200,"p50_ms":1.77,"p95_ms":1.896,"p99_ms":1.922,"min_ms":0.439,"max_ms":2.382,"mean_ms":1.695,"pass":true}
+ ✓ verifier/performance.test.ts (1 test) 1324ms
+
+ Test Files  5 passed (5)
+      Tests  13 passed (13)
+   Start at  22:05:46
+   Duration  17.01s (transform 49ms, setup 0ms, collect 277ms, tests 16.16s, environment 0ms, prepare 123ms)
+
+JUNIT report written to /var/folders/xg/b7yb8vf54_194cc6jww6_nsr0000gn/T/matrix-ALT-0tliq_dj/pkg/evidence/verifier.junit.xml
+OVERALL: PASS

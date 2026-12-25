@@ -1,0 +1,36 @@
+{
+  "name": "approval-workbench-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.server.json && vite build",
+    "start": "node server/dist/index.js",
+    "dev": "node scripts/dev.mjs",
+    "db:seed": "node scripts/seed.mjs",
+    "typecheck": "tsc -p tsconfig.server.json --noEmit && tsc -p web/tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "express": "4.21.2",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "sql.js": "1.13.0",
+    "ws": "8.18.0"
+  },
+  "devDependencies": {
+    "@types/express": "4.17.21",
+    "@types/node": "22.10.2",
+    "@types/react": "18.3.12",
+    "@types/react-dom": "18.3.1",
+    "@types/sql.js": "1.4.9",
+    "@types/ws": "8.5.13",
+    "@vitejs/plugin-react": "4.3.3",
+    "playwright-core": "1.57.0",
+    "typescript": "5.6.3",
+    "vite": "5.4.10",
+    "vitest": "2.1.8"
+  }
+}

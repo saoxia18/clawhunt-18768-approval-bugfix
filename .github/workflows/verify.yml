@@ -1,0 +1,27 @@
+name: Docker Verification
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  docker-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show Docker and runner environment
+        run: |
+          docker --version
+          docker compose version
+          uname -a
+      - name: Build and run verifier + matrix in Docker Compose
+        run: |
+          set -o pipefail
+          docker compose -f docker-compose.test.yml up --build --exit-code-from verifier 2>&1 | tee docker-verify.log
+      - name: Upload Docker verification log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: docker-verify-log
+          path: docker-verify.log

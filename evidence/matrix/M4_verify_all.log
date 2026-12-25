@@ -1,0 +1,5 @@
+=== Step 0: Deliverable structure and verifier integrity ===
+Structure check OK (14 required files + evidence/)
+MANIFEST_MISMATCH missing=[] extra=[] hash_mismatch=["api_concurrency.test.ts"]
+ERROR: verifier manifest integrity check failed
+OVERALL: FAIL

@@ -1,0 +1,32 @@
+
+ RUN  v2.1.8 /Users/bruceliu/projects/clawhunt-agent/deliverables/18768/pkg
+
+
+ Test Files  no tests
+      Tests  no tests
+   Start at  22:01:15
+   Duration  21ms (transform 12ms, setup 0ms, collect 0ms, tests 0ms, environment 0ms, prepare 0ms)
+
+
+⎯⎯⎯⎯⎯⎯ Unhandled Error ⎯⎯⎯⎯⎯⎯⎯
+Error: Verifier tamper check failed for verifier/helpers/browser.ts: sha256 mismatch
+ ❯ assertManifestIntegrity verifier/globalSetup.ts:39:13
+     40|   }
+     41| }
+     42| 
+       | ^
+     43| export default function setup(): void {
+     44|   assertManifestIntegrity();
+ ❯ Object.setup verifier/globalSetup.ts:45:3
+ ❯ WorkspaceProject.initializeGlobalSetup node_modules/vitest/dist/chunks/cli-api.C2yC_ESk.js:9906:53
+ ❯ Vitest.initializeGlobalSetup node_modules/vitest/dist/chunks/cli-api.C2yC_ESk.js:10774:7
+ ❯ node_modules/vitest/dist/chunks/cli-api.C2yC_ESk.js:10796:7
+ ❯ Vitest.runFiles node_modules/vitest/dist/chunks/cli-api.C2yC_ESk.js:10820:12
+ ❯ Vitest.start node_modules/vitest/dist/chunks/cli-api.C2yC_ESk.js:10662:7
+ ❯ startVitest node_modules/vitest/dist/chunks/cli-api.C2yC_ESk.js:11828:7
+ ❯ start node_modules/vitest/dist/chunks/cac.FBRVyxnO.js:1506:17
+ ❯ CAC.run node_modules/vitest/dist/chunks/cac.FBRVyxnO.js:1486:3
+
+
+
+

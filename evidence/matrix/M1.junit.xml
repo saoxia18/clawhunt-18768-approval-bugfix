@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="13" failures="4" errors="0" time="15.783">
+    <testsuite name="verifier/api_concurrency.test.ts" timestamp="2026-12-25T14:06:48.623Z" hostname="IRONMANMac-Studio.local" tests="3" failures="2" errors="0" skipped="0" time="1.434706791">
+        <testcase classname="verifier/api_concurrency.test.ts" name="AC-02 concurrent optimistic locking contract &gt; concurrent_decide_same_expected_version_returns_200_and_409_on_id_1 [AC-02-CONC-1]" time="0.144312084">
+        </testcase>
+        <testcase classname="verifier/api_concurrency.test.ts" name="AC-02 concurrent optimistic locking contract &gt; concurrent_decide_same_expected_version_also_holds_on_id_42 [AC-02-CONC-42]" time="0.095547792">
+            <failure message="expected Set{ 200 } to deeply equal Set{ 200, 409 }" type="AssertionError">
+AssertionError: expected Set{ 200 } to deeply equal Set{ 200, 409 }
+
+- Expected
++ Received
+
+  Set {
+    200,
+-   409,
+  }
+
+ ❯ checkConcurrentPair verifier/api_concurrency.test.ts:35:21
+ ❯ verifier/api_concurrency.test.ts:68:5
+            </failure>
+        </testcase>
+        <testcase classname="verifier/api_concurrency.test.ts" name="AC-02 concurrent optimistic locking contract &gt; concurrent_decide_ten_way_storm_allows_exactly_one_winner [AC-02-CONC-STORM]" time="0.097749416">
+            <failure message="expected 10 to be 1 // Object.is equality" type="AssertionError">
+AssertionError: expected 10 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 10
+
+ ❯ verifier/api_concurrency.test.ts:83:21
+            </failure>
+        </testcase>
+    </testsuite>
+    <testsuite name="verifier/performance.test.ts" timestamp="2026-12-25T14:06:48.624Z" hostname="IRONMANMac-Studio.local" tests="1" failures="0" errors="0" skipped="0" time="1.333412">
+        <testcase classname="verifier/performance.test.ts" name="AC-05 Pagination performance under 1000 rows &gt; list_endpoint_p95_over_100_requests_under_200ms [AC-05-PERF-1000]" time="0.225019042">
+        </testcase>
+    </testsuite>
+    <testsuite name="verifier/regression.test.ts" timestamp="2026-12-25T14:06:48.624Z" hostname="IRONMANMac-Studio.local" tests="3" failures="1" errors="0" skipped="0" time="1.359495666">
+        <testcase classname="verifier/regression.test.ts" name="AC-05 Regression and business validation &gt; pagination_contract_matches_snapshot_page1_and_page2 [AC-05-REG-PAGE]" time="0.036199334">
+        </testcase>
+        <testcase classname="verifier/regression.test.ts" name="AC-05 Regression and business validation &gt; serial_single_user_approve_and_reject_and_duplicate_replay_protection [AC-05-API-SINGLE]" time="0.183448333">
+            <failure message="expected 200 to be 409 // Object.is equality" type="AssertionError">
+AssertionError: expected 200 to be 409 // Object.is equality
+
+- Expected
++ Received
+
+- 409
++ 200
+
+ ❯ verifier/regression.test.ts:60:27
+            </failure>
+        </testcase>
+        <testcase classname="verifier/regression.test.ts" name="AC-05 Regression and business validation &gt; invalid_decisions_and_missing_or_bad_version_return_400_without_mutation [AC-05-VALID]" time="0.046147375">
+        </testcase>
+    </testsuite>
+    <testsuite name="verifier/ui_conflict.test.ts" timestamp="2026-12-25T14:06:48.625Z" hostname="IRONMANMac-Studio.local" tests="3" failures="1" errors="0" skipped="0" time="6.61636725">
+        <testcase classname="verifier/ui_conflict.test.ts" name="AC-04 UI conflict rollback consistency &gt; two_tabs_simultaneous_decision_loser_receives_409_and_ui_badge_matches_server [AC-04-UI-2TAB]" time="2.1105375">
+        </testcase>
+        <testcase classname="verifier/ui_conflict.test.ts" name="AC-04 UI conflict rollback consistency &gt; two_tabs_with_live_websocket_converge_to_database_state [AC-04-UI-LIVE-WS]" time="2.186532">
+            <failure message="expected 3 to be 2 // Object.is equality" type="AssertionError">
+AssertionError: expected 3 to be 2 // Object.is equality
+
+- Expected
++ Received
+
+- 2
++ 3
+
+ ❯ verifier/ui_conflict.test.ts:93:32
+            </failure>
+        </testcase>
+        <testcase classname="verifier/ui_conflict.test.ts" name="AC-04 UI conflict rollback consistency &gt; single_user_approve_and_reject_ui_flow_and_pagination [AC-05-UI-SINGLE]" time="0.879626709">
+        </testcase>
+    </testsuite>
+    <testsuite name="verifier/ws_ordering.test.ts" timestamp="2026-12-25T14:06:48.625Z" hostname="IRONMANMac-Studio.local" tests="3" failures="0" errors="0" skipped="0" time="4.186861083">
+        <testcase classname="verifier/ws_ordering.test.ts" name="AC-03 WebSocket stale event protection &gt; stale_ws_event_overwrites_newer_state [AC-03-WS-ORDER]" time="0.668957291">
+        </testcase>
+        <testcase classname="verifier/ws_ordering.test.ts" name="AC-03 WebSocket stale event protection &gt; stale_ws_event_ignored_for_non_first_card_too [AC-03-WS-ORDER-2]" time="0.599498292">
+        </testcase>
+        <testcase classname="verifier/ws_ordering.test.ts" name="AC-03 WebSocket stale event protection &gt; real_server_websocket_broadcast_updates_another_open_tab [AC-03-WS-LIVE]" time="1.496241167">
+        </testcase>
+    </testsuite>
+</testsuites>

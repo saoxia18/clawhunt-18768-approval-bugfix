@@ -1,0 +1,8 @@
+services:
+  verifier:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      CHROME_PATH: /usr/bin/chromium
+    command: ["bash", "-c", "bash scripts/verify_all.sh && python3 scripts/run_matrix.py"]

@@ -1,0 +1,157 @@
+--- a/server/src/repositories/approvalRepository.ts
++++ b/server/src/repositories/approvalRepository.ts
+@@ -34,15 +34,14 @@
+     return row;
+   }
+ 
+-  updateUnconditional(id: number, status: ApprovalStatus): Approval | null {
++  updateIfVersion(id: number, expectedVersion: number, status: ApprovalStatus): Approval | null {
+     const ts = new Date().toISOString();
+-    this.store.db.run('UPDATE approvals SET status = ?, version = version + 1, updated_at = ? WHERE id = ?', [
+-      status,
+-      ts,
+-      id,
+-    ]);
++    this.store.db.run(
++      'UPDATE approvals SET status = ?, version = version + 1, updated_at = ? WHERE id = ? AND version = ?',
++      [status, ts, id, expectedVersion],
++    );
+     const changes = this.store.db.getRowsModified();
+-    if (changes === 0) return null;
++    if (changes !== 1) return null;
+     this.store.persist();
+     return this.findById(id);
+   }
+--- a/server/src/services/approvalService.ts
++++ b/server/src/services/approvalService.ts
+@@ -46,22 +46,21 @@
+     if (!Number.isInteger(expectedVersion) || expectedVersion < 1) {
+       throw new HttpError(400, 'expected_version must be a positive integer');
+     }
+-    const current = this.repo.findById(id);
+-    if (!current) {
+-      throw new HttpError(404, `approval ${id} not found`);
+-    }
+-    if (current.version !== expectedVersion) {
+-      throw new HttpError(409, 'version conflict', {
+-        current_version: current.version,
+-        approval: current,
+-      });
+-    }
++    this.getById(id);
+ 
+     await sleep(Number(process.env.DECISION_LATENCY_MS || 80));
+ 
+-    const updated = this.repo.updateUnconditional(id, status);
++    const updated = this.repo.updateIfVersion(id, expectedVersion, status);
+     if (!updated) {
+-      throw new HttpError(404, `approval ${id} not found`);
++      const latest = this.repo.findById(id);
++      if (!latest) {
++        throw new HttpError(404, `approval ${id} not found`);
++      }
++      throw new HttpError(409, 'version conflict', {
++        current_version: latest.version,
++        approval: latest,
++        entity: latest,
++      });
+     }
+     this.onUpdated?.(updated);
+     return updated;
+--- a/web/src/store/approvalsStore.ts
++++ b/web/src/store/approvalsStore.ts
+@@ -1,4 +1,4 @@
+-import { fetchApprovals, postDecision, type Approval } from '../api/approvalsApi';
++import { fetchApproval, fetchApprovals, postDecision, type Approval } from '../api/approvalsApi';
+ 
+ export interface ApprovalsState {
+   items: Approval[];
+@@ -36,17 +36,25 @@
+     this.listeners.forEach((l) => l());
+   }
+ 
+-  private replaceItem(item: Approval) {
+-    const exists = this.state.items.some((it) => it.id === item.id);
+-    const items = exists
+-      ? this.state.items.map((it) => (it.id === item.id ? item : it))
+-      : [item, ...this.state.items];
++  private upsertIfNotOlder(incoming: Approval): boolean {
++    if (!incoming || typeof incoming.id !== 'number' || typeof incoming.version !== 'number') return false;
++    const existing = this.state.items.find((it) => it.id === incoming.id);
++    if (existing && incoming.version < existing.version) return false;
++    const merged = existing ? { ...existing, ...incoming } : incoming;
++    const items = existing
++      ? this.state.items.map((it) => (it.id === incoming.id ? merged : it))
++      : [merged, ...this.state.items];
+     this.setState({ items });
++    return true;
+   }
+ 
+   async loadPage(page = this.state.page, pageSize = this.state.pageSize): Promise<void> {
+     const data = await fetchApprovals(page, pageSize);
+-    this.setState({ items: data.items, page: data.page, pageSize: data.pageSize, total: data.total });
++    const mergedItems = data.items.map((item) => {
++      const local = this.state.items.find((it) => it.id === item.id);
++      return local && local.version > item.version ? local : item;
++    });
++    this.setState({ items: mergedItems, page: data.page, pageSize: data.pageSize, total: data.total });
+   }
+ 
+   applyWsRaw(raw: string | Blob): void {
+@@ -60,7 +68,7 @@
+     if (msg.type === 'hello') return;
+     const incoming: Approval | undefined = msg.approval || (msg.id && msg.status ? msg : undefined);
+     if (!incoming || typeof incoming.id !== 'number') return;
+-    this.replaceItem(incoming as Approval);
++    this.upsertIfNotOlder(incoming);
+   }
+ 
+   setConnected(connected: boolean) {
+@@ -89,22 +97,37 @@
+   async decide(id: number, action: 'approve' | 'reject'): Promise<void> {
+     const current = this.state.items.find((it) => it.id === id);
+     if (!current) return;
+-    const snapshot = { ...current };
+     const optimistic: Approval = {
+       ...current,
+       status: action === 'approve' ? 'approved' : 'rejected',
+     };
+-    this.replaceItem(optimistic);
++    this.upsertIfNotOlder(optimistic);
+ 
+-    const result = await postDecision(id, action, current.version);
+-    if (result.status === 200) {
+-      this.replaceItem(result.body as Approval);
+-    } else if (result.status === 409) {
+-      this.replaceItem(snapshot);
+-      this.setState({ lastError: 'version conflict' });
+-    } else {
+-      this.replaceItem(snapshot);
++    try {
++      const result = await postDecision(id, action, current.version);
++      if (result.status === 200) {
++        this.upsertIfNotOlder(result.body as Approval);
++        this.setState({ lastError: null });
++        return;
++      }
++      if (result.status === 409) {
++        const authoritative = result.body?.approval || result.body?.entity || result.body?.item;
++        if (authoritative && typeof authoritative.version === 'number') {
++          this.upsertIfNotOlder(authoritative as Approval);
++        } else {
++          const fresh = await fetchApproval(id);
++          this.upsertIfNotOlder(fresh);
++        }
++        this.setState({ lastError: 'version conflict reconciled' });
++        return;
++      }
++      const fresh = await fetchApproval(id).catch(() => null);
++      if (fresh) this.upsertIfNotOlder(fresh);
+       this.setState({ lastError: result.body?.error || `error ${result.status}` });
++    } catch {
++      const fresh = await fetchApproval(id).catch(() => null);
++      if (fresh) this.upsertIfNotOlder(fresh);
++      this.setState({ lastError: 'network error reconciled' });
+     }
+   }
+ }

@@ -1,0 +1,15 @@
+{
+  "timestamp": "2026-12-25T14:02:10.010Z",
+  "node_version": "v22.23.2",
+  "dataset_rows": 1000,
+  "requests": 100,
+  "page_size": 20,
+  "threshold_p95_ms": 200,
+  "p50_ms": 1.791,
+  "p95_ms": 1.928,
+  "p99_ms": 1.974,
+  "min_ms": 0.488,
+  "max_ms": 2.406,
+  "mean_ms": 1.749,
+  "pass": true
+}

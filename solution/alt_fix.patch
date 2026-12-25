@@ -1,0 +1,270 @@
+--- a/server/src/repositories/approvalRepository.ts
++++ b/server/src/repositories/approvalRepository.ts
+@@ -1,7 +1,16 @@
+ import type { Approval, ApprovalPage, ApprovalStatus } from '../types.js';
+ import { SqliteStore } from '../db/database.js';
+ 
++export type DecisionOutcome =
++  | { kind: 'committed'; item: Approval }
++  | { kind: 'version_mismatch'; current: Approval }
++  | { kind: 'missing' };
++
++const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
++
+ export class ApprovalRepository {
++  private writeChain: Promise<unknown> = Promise.resolve();
++
+   constructor(private readonly store: SqliteStore) {}
+ 
+   list(page: number, pageSize: number): ApprovalPage {
+@@ -34,16 +43,44 @@
+     return row;
+   }
+ 
+-  updateUnconditional(id: number, status: ApprovalStatus): Approval | null {
+-    const ts = new Date().toISOString();
+-    this.store.db.run('UPDATE approvals SET status = ?, version = version + 1, updated_at = ? WHERE id = ?', [
+-      status,
+-      ts,
+-      id,
+-    ]);
+-    const changes = this.store.db.getRowsModified();
+-    if (changes === 0) return null;
+-    this.store.persist();
+-    return this.findById(id);
++  private enqueue<T>(job: () => Promise<T>): Promise<T> {
++    const next = this.writeChain.then(job, job);
++    this.writeChain = next.then(() => undefined, () => undefined);
++    return next;
++  }
++
++  applyDecisionInTransaction(id: number, expectedVersion: number, status: ApprovalStatus): Promise<DecisionOutcome> {
++    return this.enqueue(async () => {
++      const snapshot = this.findById(id);
++      if (!snapshot) return { kind: 'missing' as const };
++
++      await sleep(Number(process.env.DECISION_LATENCY_MS || 80));
++
++      this.store.db.run('BEGIN IMMEDIATE');
++      try {
++        const lockedRow = this.findById(id);
++        if (!lockedRow) {
++          this.store.db.run('ROLLBACK');
++          return { kind: 'missing' as const };
++        }
++        if (lockedRow.version !== expectedVersion) {
++          this.store.db.run('ROLLBACK');
++          return { kind: 'version_mismatch' as const, current: lockedRow };
++        }
++        this.store.db.run('UPDATE approvals SET status = ?, version = ? + 1, updated_at = ? WHERE id = ?', [
++          status,
++          lockedRow.version,
++          new Date().toISOString(),
++          id,
++        ]);
++        this.store.db.run('COMMIT');
++        this.store.persist();
++        const saved = this.findById(id)!;
++        return { kind: 'committed' as const, item: saved };
++      } catch (err) {
++        try { this.store.db.run('ROLLBACK'); } catch { /* already rolled back */ }
++        throw err;
++      }
++    });
+   }
+ }
+--- a/server/src/services/approvalService.ts
++++ b/server/src/services/approvalService.ts
+@@ -7,8 +7,6 @@
+   expectedVersion: number;
+   actor?: string;
+ }
+-
+-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+ 
+ export function normalizeDecision(input: unknown): 'approved' | 'rejected' | null {
+   if (input === 'approve' || input === 'approved') return 'approved';
+@@ -46,24 +44,20 @@
+     if (!Number.isInteger(expectedVersion) || expectedVersion < 1) {
+       throw new HttpError(400, 'expected_version must be a positive integer');
+     }
+-    const current = this.repo.findById(id);
+-    if (!current) {
++    this.getById(id);
++
++    const outcome = await this.repo.applyDecisionInTransaction(id, expectedVersion, status);
++    if (outcome.kind === 'missing') {
+       throw new HttpError(404, `approval ${id} not found`);
+     }
+-    if (current.version !== expectedVersion) {
++    if (outcome.kind === 'version_mismatch') {
+       throw new HttpError(409, 'version conflict', {
+-        current_version: current.version,
+-        approval: current,
++        current_version: outcome.current.version,
++        approval: outcome.current,
++        entity: outcome.current,
+       });
+     }
+-
+-    await sleep(Number(process.env.DECISION_LATENCY_MS || 80));
+-
+-    const updated = this.repo.updateUnconditional(id, status);
+-    if (!updated) {
+-      throw new HttpError(404, `approval ${id} not found`);
+-    }
+-    this.onUpdated?.(updated);
+-    return updated;
++    this.onUpdated?.(outcome.item);
++    return outcome.item;
+   }
+ }
+--- a/web/src/store/approvalsStore.ts
++++ b/web/src/store/approvalsStore.ts
+@@ -1,4 +1,4 @@
+-import { fetchApprovals, postDecision, type Approval } from '../api/approvalsApi';
++import { fetchApproval, fetchApprovals, postDecision, type Approval } from '../api/approvalsApi';
+ 
+ export interface ApprovalsState {
+   items: Approval[];
+@@ -12,6 +12,9 @@
+ type Listener = () => void;
+ 
+ class ApprovalsStore {
++  private itemsById = new Map<number, Approval>();
++  private highWaterVersion = new Map<number, number>();
++  private order: number[] = [];
+   private state: ApprovalsState = {
+     items: [],
+     page: 1,
+@@ -31,46 +34,56 @@
+     return () => this.listeners.delete(listener);
+   };
+ 
+-  private setState(partial: Partial<ApprovalsState>) {
+-    this.state = { ...this.state, ...partial };
++  private emit(partial: Partial<Omit<ApprovalsState, 'items'>> = {}) {
++    const items = this.order.map((id) => this.itemsById.get(id)!).filter(Boolean);
++    this.state = { ...this.state, ...partial, items };
+     this.listeners.forEach((l) => l());
+   }
+ 
+-  private replaceItem(item: Approval) {
+-    const exists = this.state.items.some((it) => it.id === item.id);
+-    const items = exists
+-      ? this.state.items.map((it) => (it.id === item.id ? item : it))
+-      : [item, ...this.state.items];
+-    this.setState({ items });
++  private reduceEntity(entity: Approval): boolean {
++    if (!entity || typeof entity.id !== 'number' || typeof entity.version !== 'number') return false;
++    const seen = this.highWaterVersion.get(entity.id) ?? 0;
++    if (entity.version < seen) return false;
++    const prev = this.itemsById.get(entity.id);
++    this.itemsById.set(entity.id, prev ? { ...prev, ...entity } : entity);
++    this.highWaterVersion.set(entity.id, entity.version);
++    if (!prev && !this.order.includes(entity.id)) this.order.unshift(entity.id);
++    return true;
+   }
+ 
+   async loadPage(page = this.state.page, pageSize = this.state.pageSize): Promise<void> {
++    const previousById = new Map(this.itemsById);
+     const data = await fetchApprovals(page, pageSize);
+-    this.setState({ items: data.items, page: data.page, pageSize: data.pageSize, total: data.total });
++    this.itemsById = new Map();
++    for (const it of data.items) {
++      const prev = previousById.get(it.id);
++      this.itemsById.set(it.id, prev && prev.version > it.version ? prev : it);
++      this.highWaterVersion.set(it.id, Math.max(this.highWaterVersion.get(it.id) ?? 0, this.itemsById.get(it.id)!.version));
++    }
++    this.order = data.items.map((it) => it.id);
++    this.emit({ page: data.page, pageSize: data.pageSize, total: data.total });
+   }
+ 
+   applyWsRaw(raw: string | Blob): void {
+     if (typeof raw !== 'string') return;
+-    let msg: any;
++    let msg: Record<string, unknown>;
+     try {
+       msg = JSON.parse(raw);
+     } catch {
+       return;
+     }
+     if (msg.type === 'hello') return;
+-    const incoming: Approval | undefined = msg.approval || (msg.id && msg.status ? msg : undefined);
+-    if (!incoming || typeof incoming.id !== 'number') return;
+-    this.replaceItem(incoming as Approval);
++    const incoming = (msg.approval as Approval | undefined) || (msg.id ? (msg as unknown as Approval) : undefined);
++    if (!incoming) return;
++    if (this.reduceEntity(incoming)) this.emit();
+   }
+ 
+   setConnected(connected: boolean) {
+-    this.setState({ connected });
++    this.emit({ connected });
+   }
+ 
+   connect(): void {
+-    if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) {
+-      return;
+-    }
++    if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) return;
+     const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+     const ws = new WebSocket(`${proto}//${window.location.host}/ws`);
+     this.ws = ws;
+@@ -87,24 +100,40 @@
+   }
+ 
+   async decide(id: number, action: 'approve' | 'reject'): Promise<void> {
+-    const current = this.state.items.find((it) => it.id === id);
++    const current = this.itemsById.get(id);
+     if (!current) return;
+-    const snapshot = { ...current };
+-    const optimistic: Approval = {
+-      ...current,
+-      status: action === 'approve' ? 'approved' : 'rejected',
+-    };
+-    this.replaceItem(optimistic);
++    const optimistic: Approval = { ...current, status: action === 'approve' ? 'approved' : 'rejected' };
++    const prevVersion = current.version;
++    this.itemsById.set(id, optimistic);
++    this.emit();
+ 
+-    const result = await postDecision(id, action, current.version);
+-    if (result.status === 200) {
+-      this.replaceItem(result.body as Approval);
+-    } else if (result.status === 409) {
+-      this.replaceItem(snapshot);
+-      this.setState({ lastError: 'version conflict' });
+-    } else {
+-      this.replaceItem(snapshot);
+-      this.setState({ lastError: result.body?.error || `error ${result.status}` });
++    try {
++      const res = await postDecision(id, action, prevVersion);
++      if (res.status === 200) {
++        this.highWaterVersion.set(id, prevVersion);
++        this.reduceEntity(res.body as Approval);
++        this.emit({ lastError: null });
++        return;
++      }
++      if (res.status === 409) {
++        const authoritative = res.body?.approval || res.body?.entity || res.body?.item;
++        if (authoritative) {
++          this.reduceEntity(authoritative as Approval);
++          this.emit({ lastError: 'conflict resolved' });
++        } else {
++          const fresh = await fetchApproval(id);
++          this.reduceEntity(fresh);
++          this.emit({ lastError: 'conflict resolved' });
++        }
++        return;
++      }
++      const fresh = await fetchApproval(id).catch(() => null);
++      if (fresh) this.reduceEntity(fresh);
++      this.emit({ lastError: res.body?.error || `error ${res.status}` });
++    } catch {
++      const fresh = await fetchApproval(id).catch(() => null);
++      if (fresh) this.reduceEntity(fresh);
++      this.emit({ lastError: 'network error' });
+     }
+   }
+ }

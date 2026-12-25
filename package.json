@@ -1,0 +1,18 @@
+{
+  "name": "approval-workbench-benchmark",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "test": "vitest run verifier"
+  },
+  "devDependencies": {
+    "@types/node": "22.10.2",
+    "playwright-core": "1.57.0",
+    "sql.js": "1.13.0",
+    "vitest": "2.1.8"
+  }
+}

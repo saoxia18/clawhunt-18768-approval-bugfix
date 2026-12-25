@@ -1,0 +1,23 @@
+[
+  {
+    "run": 1,
+    "exit_code": 0,
+    "duration_seconds": 27.1,
+    "overall_pass": true,
+    "last_line": "OVERALL: PASS"
+  },
+  {
+    "run": 2,
+    "exit_code": 0,
+    "duration_seconds": 25.2,
+    "overall_pass": true,
+    "last_line": "OVERALL: PASS"
+  },
+  {
+    "run": 3,
+    "exit_code": 0,
+    "duration_seconds": 25.74,
+    "overall_pass": true,
+    "last_line": "OVERALL: PASS"
+  }
+]

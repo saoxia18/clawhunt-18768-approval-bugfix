@@ -1,0 +1,7 @@
+node_modules/
+dist/
+server/dist/
+server/.dev/
+server/.seed/
+workspace/data/
+.DS_Store

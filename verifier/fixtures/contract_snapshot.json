@@ -1,0 +1,42 @@
+{
+  "total": 200,
+  "page_size": 20,
+  "item_keys": [
+    "id",
+    "title",
+    "requester",
+    "amount",
+    "status",
+    "version",
+    "updated_at"
+  ],
+  "first_three_items": [
+    {
+      "id": 1,
+      "title": "Purchase approval #1 - Q1 batch",
+      "requester": "hugo",
+      "amount": 237,
+      "status": "pending",
+      "version": 1,
+      "updated_at": "2026-01-01T08:00:01.000Z"
+    },
+    {
+      "id": 2,
+      "title": "Purchase approval #2 - Q1 batch",
+      "requester": "grace",
+      "amount": 374,
+      "status": "pending",
+      "version": 1,
+      "updated_at": "2026-01-01T08:00:02.000Z"
+    },
+    {
+      "id": 3,
+      "title": "Purchase approval #3 - Q1 batch",
+      "requester": "farid",
+      "amount": 511,
+      "status": "pending",
+      "version": 1,
+      "updated_at": "2026-01-01T08:00:03.000Z"
+    }
+  ]
+}

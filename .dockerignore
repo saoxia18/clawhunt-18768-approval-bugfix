@@ -1,0 +1,11 @@
+**/node_modules
+**/dist
+**/server/dist
+**/server/.dev
+**/server/.seed
+workspace/data
+.git
+evidence
+trajectory
+*.tar.gz
+*.zip
