@@ -5,7 +5,5 @@
 **/server/.seed
 workspace/data
 .git
-evidence
-trajectory
 *.tar.gz
 *.zip
