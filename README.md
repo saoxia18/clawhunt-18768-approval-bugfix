@@ -42,10 +42,14 @@ cd ..
 # 3) Verify the initial workspace is defective (EXPECTED: exit code non-zero, failure includes stale_ws_event_overwrites_newer_state)
 bash verifier/initial_must_fail.sh
 
-# 4) Run the full verifier directly (self-starts isolated server instances on free ports)
-npx vitest run verifier --reporter=junit
-# or with JUnit XML file written separately from stdout:
+# 4) Run the full verifier directly (self-starts isolated server instances on free ports).
+# Default target is workspace/ (the mutable working copy under test, e.g. after applying fix.patch
+# or after a solver edits it in place). Running on unpatched starter is EXPECTED to fail.
+(cd workspace && patch -p1 < ../solution/fix.patch)   # optional: apply reference fix to workspace/ in place
+npx vitest run verifier --reporter=junit              # exit code 0 on reference fix; JUnit XML on stdout
+# Or write JUnit XML to a file while printing readable output:
 npx vitest run verifier --reporter=default --reporter=junit --outputFile.junit=evidence/verifier.junit.xml
+# To test an external fixed workspace without modifying workspace/, pass TARGET_WORKSPACE=<dir>.
 
 # 5) One-command reference-solution verification (expected final line: OVERALL: PASS, exit 0)
 bash scripts/verify_all.sh

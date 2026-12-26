@@ -30,13 +30,17 @@ bash verifier/initial_must_fail.sh
 # Expected on unmodified starter: exits NON-ZERO; log contains failed case stale_ws_event_overwrites_newer_state
 ```
 
-Run the full verifier (self-starting isolated server instances per test file; no manual dev server needed):
+Run the full verifier (self-starting isolated server instances per test file; no manual dev server needed). By default it tests `workspace/` — i.e. the working copy after the solver's edits (or `TARGET_WORKSPACE` if set). Applying the reference fix to `workspace/` first makes this command exit 0:
 
 ```bash
-npx vitest run verifier --reporter=junit
+# Typical evaluation flow after solver edits workspace/ in place:
+npx vitest run verifier --reporter=junit   # exit code 0 on a correct fix; non-zero on buggy/incomplete fixes
+
+# Or run explicitly against a separately patched workspace without touching workspace/:
+TARGET_WORKSPACE=/path/to/fixed-workspace npx vitest run verifier --reporter=junit --outputFile.junit=evidence/verifier.junit.xml
 ```
 
-Or run end-to-end verification of the reference solution on a clean copy:
+To run end-to-end verification of the reference solution automatically (verifies starter must-fail first, then applies `solution/fix.patch` to a temp copy and runs the full suite) without touching `workspace/`:
 
 ```bash
 bash scripts/verify_all.sh

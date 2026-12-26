@@ -69,7 +69,7 @@ Fresh-directory self-bootstrap runs (`run_clean_3x.py`, three brand-new temp dir
 
 Performance evidence (`evidence/perf_1000.json`, real run): 100 requests at `dataset_rows=1000` -> `p50_ms: 1.787`, `p95_ms: 1.944`, `p99_ms: 2.194`, `max_ms: 2.42` against threshold `200` ms (`pass: true`).
 
-Trajectory (`trajectory/steps.jsonl`): 10 recorded steps with real exit code sequence `[0, 0, 1, 1, 0, 0, 0, 0, 0, 0]`; step 3 prints real concurrent HTTP result `[[200, 'approved', 2], [200, 'rejected', 2]]` (both 200 on starter) and `AssertionError: EXPECTED BUG REPRO: got HTTP codes [200, 200] instead of [200, 409]`.
+Trajectory (`trajectory/steps.jsonl`): 10 recorded steps with real exit code sequence `[0, 0, 1, 1, 0, 0, 0, 0, 0, 0]`; step 3 prints real concurrent HTTP result `two concurrent POST results (status, body_status, version): [(200, 'approved', 3), (200, 'rejected', 2)]` and `final GET /api/approvals/1 status/version: approved 3` (both requests returned 200 on the starter and interleaved writes produced inconsistent versions) followed by `AssertionError: EXPECTED BUG REPRO: got HTTP codes [200, 200] instead of [200, 409]`.
 
 ## 5. Final sign-off
 
