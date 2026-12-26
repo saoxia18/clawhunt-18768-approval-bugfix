@@ -16,9 +16,9 @@ Stack: Node >= 20.11 LTS, TypeScript, Express 4, SQLite (`sql.js` 1.13.0 WASM bu
 
 ```bash
 # From package root: install locked dependencies
-npm ci
+npm ci --include=dev
 cd workspace
-npm ci
+npm ci --include=dev
 npm run db:seed                 # writes ./data/approvals.sqlite with 200 deterministic rows (default)
 npm run dev                     # starts API + WebSocket + Web UI together on http://localhost:3000
 ```

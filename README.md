@@ -28,8 +28,8 @@ Requirements: Node >= 20.11 (tested on Node 22.23.2 and Docker `node:20-bookworm
 
 ```bash
 # 1) Install locked dependencies (root for verifier, workspace for app)
-npm ci
-(cd workspace && npm ci)
+npm ci --include=dev
+(cd workspace && npm ci --include=dev)
 
 # 2) Seed & run the app manually (optional — verifier starts isolated instances by itself)
 cd workspace
